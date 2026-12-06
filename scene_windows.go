@@ -463,13 +463,7 @@ func previewBounds(h uintptr) (x, y, w, ht int) {
 	if f == nil {
 		return 0, 0, 0, 0
 	}
-	w, ht = int(r.right), int(r.bottom)
-	if w*f.h > ht*f.w {
-		w = ht * f.w / f.h
-	} else {
-		ht = w * f.h / f.w
-	}
-	return (int(r.right) - w) / 2, (int(r.bottom) - ht) / 2, w, ht
+	return fillBounds(f.w, f.h, int(r.right), int(r.bottom))
 }
 func sceneMouse(h uintptr, m uint32, l uintptr) bool {
 	x, y, w, ht := previewBounds(h)

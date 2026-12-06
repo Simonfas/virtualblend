@@ -11,11 +11,10 @@ import (
 	"strings"
 	"sync/atomic"
 	"syscall"
-	"time"
 	"unsafe"
 )
 
-var windowCombo, windowRefresh, previewStart, previewHWND uintptr
+var windowCombo, windowRefresh, previewToggle, previewHWND uintptr
 var filterList, filterType, filterEnabled, filterFile, filterFileLabel uintptr
 var filterLabels, filterEdits [4]uintptr
 var filterEntries []VideoFilter
@@ -23,7 +22,7 @@ var filterCompiled []compiledFilter
 var filterSnapshot atomic.Pointer[[]compiledFilter]
 var previewFrame atomic.Pointer[videoPreview]
 var previewLast *videoPreview
-var previewTick time.Time
+var livePreviewEnabled atomic.Bool
 var windowChoices []captureWindow
 var filterButtons []uintptr
 
@@ -283,7 +282,9 @@ func buildAdvancedVideoUI() {
 	label("Window Capture (base source or add as a layer)", 18, 428, 510, 20)
 	windowCombo = combo(18, 450, 390, 211)
 	windowRefresh = button("Refresh windows", 418, 449, 110, 27, 212)
-	previewStart = button("Preview only (no camera output)", 18, 493, 510, 32, 213)
+	previewToggle = box("Enable Live Preview", 18, 493, 510, 32, 213)
+	check(previewToggle, true)
+	livePreviewEnabled.Store(true)
 	label("LIVE PREVIEW — processed camera output", 555, 12, 620, 20)
 	previewClass := utf("VirtualBlendPreview")
 	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
@@ -326,15 +327,12 @@ func previewWnd(h uintptr, m uint32, w, l uintptr) uintptr {
 		var r winRect
 		user.NewProc("GetClientRect").Call(h, uintptr(unsafe.Pointer(&r)))
 		gdi.NewProc("PatBlt").Call(dc, 0, 0, uintptr(r.right), uintptr(r.bottom), 0x42)
-		if f := previewFrame.Load(); f != nil {
-			dw, dh := int(r.right), int(r.bottom)
-			if dw*f.h > dh*f.w {
-				dw = dh * f.w / f.h
-			} else {
-				dh = dw * f.h / f.w
+		if f := previewFrame.Load(); f != nil && livePreviewEnabled.Load() {
+			x, y, dw, dh := fillBounds(f.w, f.h, int(r.right), int(r.bottom))
+			if dw > 0 && dh > 0 {
+				info := [10]uint32{40, uint32(f.w), uint32(int32(-f.h)), 0x00200001}
+				gdi.NewProc("StretchDIBits").Call(dc, uintptr(x), uintptr(y), uintptr(dw), uintptr(dh), 0, 0, uintptr(f.w), uintptr(f.h), uintptr(unsafe.Pointer(&f.b[0])), uintptr(unsafe.Pointer(&info[0])), 0, 0xcc0020)
 			}
-			info := [10]uint32{40, uint32(f.w), uint32(int32(-f.h)), 0x00200001}
-			gdi.NewProc("StretchDIBits").Call(dc, uintptr((int(r.right)-dw)/2), uintptr((int(r.bottom)-dh)/2), uintptr(dw), uintptr(dh), 0, 0, uintptr(f.w), uintptr(f.h), uintptr(unsafe.Pointer(&f.b[0])), uintptr(unsafe.Pointer(&info[0])), 0, 0xcc0020)
 			runtime.KeepAlive(f)
 		}
 		drawSceneOutline(dc, h)
@@ -345,10 +343,9 @@ func previewWnd(h uintptr, m uint32, w, l uintptr) uintptr {
 	return r
 }
 func publishPreview(b []byte, w, h int) {
-	if time.Since(previewTick) < 80*time.Millisecond {
+	if !livePreviewEnabled.Load() {
 		return
 	}
-	previewTick = time.Now()
 	pw := min(w, 480)
 	ph := max(1, h*pw/w)
 	f := &videoPreview{make([]byte, pw*ph*4), pw, ph}
@@ -359,7 +356,9 @@ func publishPreview(b []byte, w, h int) {
 			copy(f.b[i:i+3], b[j:j+3])
 		}
 	}
-	previewFrame.Store(f)
+	if livePreviewEnabled.Load() {
+		previewFrame.Store(f)
+	}
 }
 func updatePreview() {
 	f := previewFrame.Load()

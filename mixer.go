@@ -9,6 +9,7 @@ type Channel struct {
 	Volume, Balance, Delay      int
 }
 type Config struct {
+	ShowCameraDiagnostics             bool `json:"showCameraDiagnostics"`
 	Mic, Desktop, Output, TestCapture string
 	Channels                          [2]Channel
 	Mode                              int

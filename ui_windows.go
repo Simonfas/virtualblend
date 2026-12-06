@@ -29,12 +29,12 @@ var enableWindow = user.NewProc("EnableWindow")
 var msgBox = user.NewProc("MessageBoxW")
 var window uintptr
 var mainTabs uintptr
-var pageControls [2][]uintptr
+var pageControls [3][]uintptr
 var buildingPage = -1
 var activePage int
 var cameraPageOpened bool
 
-// Keep both pages alive: switching tabs only changes control visibility.
+// Keep all pages alive: switching tabs only changes control visibility.
 // This preserves mixer state, camera streaming and device selections.
 type tabItem struct {
 	Mask, State, StateMask uint32
@@ -49,7 +49,7 @@ type notifyHeader struct {
 
 func buildMainTabs() {
 	mainTabs = child("SysTabControl32", "", 0x10000, 12, 8, 1184, 28, 300)
-	for i, caption := range []string{"Audio Mixer", "Virtual Camera"} {
+	for i, caption := range []string{"Audio Mixer", "Virtual Camera", "Settings"} {
 		item := tabItem{Mask: 1, Text: utf(caption), Image: -1}
 		sm(mainTabs, 0x133e, uintptr(i), uintptr(unsafe.Pointer(&item)))
 		runtime.KeepAlive(item.Text)
@@ -522,6 +522,12 @@ func wnd(h uintptr, m uint32, w, l uintptr) uintptr {
 			return 0
 		}
 		switch id {
+		case 310:
+			if notification == 0 {
+				cfg.ShowCameraDiagnostics = checked(cameraDiagnosticsToggle)
+				saveConfig()
+				updateCameraUI()
+			}
 		case 150:
 			if notification == 0 {
 				readConfig()
@@ -719,6 +725,8 @@ func main() {
 	buildUI()
 	buildingPage = 1
 	cameraUI()
+	buildingPage = 2
+	buildSettingsUI()
 	buildingPage = -1
 	if len(os.Args) > 1 && os.Args[1] == "--camera" {
 		showMainPage(1)

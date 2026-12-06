@@ -19,6 +19,7 @@ var camSource, camSize, camFPS, camName, camRefresh, camStart, camStop, camStatu
 var camCancel context.CancelFunc
 var camDone chan struct{}
 var camState atomic.Value
+var camMetrics atomic.Value
 var camLast string
 var camDevicesResult = make(chan webcamScan, 1)
 var camDevices []Device
@@ -152,12 +153,17 @@ func cameraCommand(id int) {
 		cameraSetup(true)
 	case 212:
 		refreshWindows()
-	case 207, 213:
-		previewOnly := id == 213
+	case 213:
+		livePreviewEnabled.Store(checked(previewToggle))
+		if !livePreviewEnabled.Load() {
+			previewFrame.Store(nil)
+		}
+		user.NewProc("InvalidateRect").Call(previewHWND, 0, 0)
+	case 207:
 		if camDone != nil || camSetupRunning {
 			return
 		}
-		if !previewOnly && !cameraInstalled() {
+		if !cameraInstalled() {
 			message("Install VirtualBlend Camera first using Install / repair camera.")
 			return
 		}
@@ -182,7 +188,7 @@ func cameraCommand(id int) {
 				return
 			}
 		}
-		if src == 1 && !previewOnly {
+		if src == 1 {
 			r, _, _ := msgBox.Call(window, pstr("This will share everything visible on your primary screen with apps using the virtual camera. Continue?"), pstr("VirtualBlend"), 0x34)
 			if r != 6 {
 				return
@@ -191,8 +197,10 @@ func cameraCommand(id int) {
 		ctx, cancel := context.WithCancel(context.Background())
 		camCancel = cancel
 		camDone = make(chan struct{})
+		outputDiagnostics.Store(nil)
+		camMetrics.Store("")
 		camState.Store("Starting camera...")
-		go cameraRun(ctx, camDone, src, name, sizes[si][0], sizes[si][1], rates[fi], target, previewOnly)
+		go cameraRun(ctx, camDone, src, name, sizes[si][0], sizes[si][1], rates[fi], target)
 		cameraButtons(true)
 	case 208:
 		if camCancel != nil {
@@ -242,37 +250,54 @@ func updateCameraUI() {
 		}
 	}
 	if v := camState.Load(); v != nil {
-		if s := v.(string); s != camLast {
-			text(camStatus, s)
-			camLast = s
+		state := v.(string)
+		basic, detail := state, state
+		if camDone != nil && state == cameraRunningStatus {
+			if d := outputDiagnostics.Load(); d != nil {
+				basic += "\r\n" + d.status
+			}
+			if m := camMetrics.Load(); m != nil && m.(string) != "" {
+				detail = m.(string)
+			}
+			if d := outputDiagnostics.Load(); d != nil {
+				detail += "\r\n" + d.summary()
+			}
 		}
+		shown := cameraStatusText(cfg.ShowCameraDiagnostics, basic, detail)
+		if shown != camLast {
+			text(camStatus, shown)
+			camLast = shown
+		}
+		updateSettingsDiagnostics(detail)
 	}
 }
 func cameraButtons(running bool) {
 	en(camInstall, !running && !camSetupRunning)
 	en(camRemove, !running && !camSetupRunning)
-	for _, h := range []uintptr{camSource, camSize, camFPS, camStart, previewStart} {
+	for _, h := range []uintptr{camSource, camSize, camFPS, camStart} {
 		en(h, !running && !camSetupRunning)
 	}
 	en(camName, !running && !camSetupRunning && !camScanning && len(camDevices) > 0)
 	en(camRefresh, !running && !camSetupRunning && !camScanning)
 	en(camStop, running)
 }
-func cameraRun(ctx context.Context, done chan struct{}, source int, name string, w, h, fps int, target captureWindow, previewOnly bool) {
+func cameraRun(ctx context.Context, done chan struct{}, source int, name string, w, h, fps int, target captureWindow) {
 	defer close(done)
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	var sender *unitySender
-	if !previewOnly {
-		var err error
-		sender, err = newUnitySender(w, h)
-		if err != nil {
-			camState.Store(err.Error())
-			return
-		}
-		defer sender.close()
+	sender, err := newUnitySender(w, h)
+	if err != nil {
+		camState.Store(err.Error())
+		return
 	}
+	processed := newLatestVideo(w * h * 3)
+	workerCtx, stopWorkers := context.WithCancel(ctx)
+	outputDone, previewDone := make(chan struct{}), make(chan struct{})
+	go cameraOutputWorker(workerCtx, outputDone, sender, processed, w, h, fps)
+	go cameraPreviewWorker(workerCtx, previewDone, processed, w, h)
+	defer func() { stopWorkers(); <-outputDone; <-previewDone }()
 	b := make([]byte, w*h*3)
+	processedBack := make([]byte, len(b))
 	var next func(int) error
 	var webcam *latestVideo
 	var webcamErr chan error
@@ -295,7 +320,7 @@ func cameraRun(ctx context.Context, done chan struct{}, source int, name string,
 			camState.Store("FFmpeg not found. Put ffmpeg.exe next to VirtualBlend.exe or on PATH.")
 			return
 		}
-		c := exec.CommandContext(ctx, p, "-nostdin", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-rtbufsize", "16M", "-i", "video="+name, "-an", "-vf", fmt.Sprintf("fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2", fps, w, h, w, h), "-pix_fmt", "bgr24", "-f", "rawvideo", "pipe:1")
+		c := exec.CommandContext(ctx, p, "-nostdin", "-hide_banner", "-loglevel", "error", "-f", "dshow", "-rtbufsize", "16M", "-i", "video="+name, "-an", "-vf", webcamFillFilter(w, h, fps), "-pix_fmt", "bgr24", "-f", "rawvideo", "pipe:1")
 		c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		stdout, err := c.StdoutPipe()
 		if err != nil {
@@ -384,29 +409,22 @@ func cameraRun(ctx context.Context, done chan struct{}, source int, name string,
 		}
 		pipe.apply(b, w, h, n)
 		failures := scene.draw(b, w, h, fps, n)
-		publishPreview(b, w, h)
-		active := false
-		if sender != nil {
-			active = sender.send(b, w, h)
-		}
+		copy(processedBack, b)
+		processedBack = processed.publish(processedBack, time.Now())
 		if webcam != nil {
 			processedAge = time.Since(webcamAt)
 		}
 		frames++
 		if elapsed := time.Since(last); elapsed > time.Second {
-			status := "Waiting for a receiving app to open VirtualBlend Camera"
-			if previewOnly {
-				status = "Preview only (no camera output)"
-			} else if active {
-				status = "Receiving app requesting frames"
-			}
+			status := ""
 			if failures > 0 {
 				status += fmt.Sprintf("; %d layer(s) unavailable", failures)
 			}
 			if webcam != nil {
-				status += fmt.Sprintf("; skipped %d stale frames; processing age %d ms", dropped, processedAge.Milliseconds())
+				status += fmt.Sprintf("; webcam skips %d / %d ms", dropped, processedAge.Milliseconds())
 			}
-			camState.Store(fmt.Sprintf("Running — %dx%d / %.1f FPS (target %d). %s.", w, h, float64(frames)/elapsed.Seconds(), fps, status))
+			camMetrics.Store(fmt.Sprintf("%dx%d / %.1f FPS (target %d)%s", w, h, float64(frames)/elapsed.Seconds(), fps, status))
+			camState.Store(cameraRunningStatus)
 			last = time.Now()
 			frames = 0
 			dropped = 0

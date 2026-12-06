@@ -1,6 +1,6 @@
 # VirtualBlend manual
 
-For the experimental v2.9.1 camera feature, see [CAMERA.md](CAMERA.md). The following v2.5 audio documentation remains applicable.
+For the experimental v2.9.4 camera feature, see [CAMERA.md](CAMERA.md). The following v2.5 audio documentation remains applicable.
 
 # Detailed manual — VirtualBlend 2.5
 

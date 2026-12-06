@@ -6,7 +6,7 @@ VirtualBlend combines your microphone, desktop audio and selected applications i
 
 ## Download
 
-Open this repository's **Releases** tab and download `VirtualBlend.exe` from the latest release. No installer, Go runtime or browser runtime is required to run the executable. VB-CABLE must be installed separately; RNNoise is optional. Version 2.9.1 embeds the original precompiled Unity Capture filters, registered under the custom name VirtualBlend Camera. Install it once from the app; no separate UnityCapture download or build is required. Physical webcam input additionally requires FFmpeg.
+Open this repository's **Releases** tab and download `VirtualBlend.exe` from the latest release. No installer, Go runtime or browser runtime is required to run the executable. VB-CABLE must be installed separately; RNNoise is optional. Version 2.9.4 embeds the original precompiled Unity Capture filters, registered under the custom name VirtualBlend Camera. Install it once from the app; no separate UnityCapture download or build is required. Physical webcam input additionally requires FFmpeg.
 
 The executable is unsigned. You can verify its integrity against the release's `SHA256.txt` using PowerShell:
 
@@ -100,8 +100,21 @@ VirtualBlend's original code is provided under the [MIT License](LICENSE). The v
 
 ## Current test status
 
-Version 2.9.1 (experimental camera): the Windows x64 executable cross-compiles successfully with both precompiled filter DLLs and license notices embedded. Go unit tests pass. The original filter DLLs are reused, not recompiled. Live Windows GUI, device routing, per-process audio capture, RNNoise inference, virtual camera registration and frame delivery, and optional package installation have not yet been validated on a Windows machine. See [MANUAL.md](MANUAL.md) for known limitations and setup details.
+Version 2.9.4 (experimental camera): the Windows x64 executable cross-compiles successfully with both precompiled filter DLLs and license notices embedded. Go unit tests pass. The original filter DLLs are reused, not recompiled. Live Windows GUI, device routing, per-process audio capture, RNNoise inference, virtual camera registration and frame delivery, and optional package installation have not yet been validated on a Windows machine. See [MANUAL.md](MANUAL.md) for known limitations and setup details.
 
 ### 2.9.1: low-latency camera update
 
 The physical webcam reader now runs independently of the compositor with a bounded latest-frame mailbox. Window overlays have separate capture/filter workers capped at 15 FPS to reduce contention. The status reports skipped webcam frames and local processing age. See [CAMERA.md](CAMERA.md) for limitations.
+
+### 2.9.2: independent camera output
+
+Enable Live Preview replaces Preview only. Separate output and preview workers consume the newest composed frame, with bounded freshness, automatic transport reconnect and connection diagnostics. See [CAMERA.md](CAMERA.md). The embedded camera DLLs are unchanged.
+
+### 2.9.3: Settings
+
+A new Settings tab controls camera diagnostic visibility. Detailed statistics are hidden by default; enable Show camera diagnostics to display FPS, frame age, sent frames, requests, skips and reconnects. The preference is saved; basic status remains visible.
+
+
+### 2.9.4: Fill camera and preview
+
+Physical webcam input is scaled to cover the selected output resolution and center-cropped instead of letterboxed. The local preview also uses centered Fill to cover its viewport, preserving aspect ratio. Its crop is display-only and does not change the selected output resolution or scene composition. Layer outline, drag and resize coordinates use the same Fill geometry; parts of the scene outside the preview viewport may be cropped from view (use the numeric transform controls to position them). Desktop and Window Capture source scaling, transparent layer padding and explicit filters are unchanged. Black pixels contained in a source or intentionally introduced by filters are not automatically removed.
