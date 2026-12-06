@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strconv"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -27,6 +28,56 @@ var getText = user.NewProc("GetWindowTextW")
 var enableWindow = user.NewProc("EnableWindow")
 var msgBox = user.NewProc("MessageBoxW")
 var window uintptr
+var mainTabs uintptr
+var pageControls [2][]uintptr
+var buildingPage = -1
+var activePage int
+var cameraPageOpened bool
+
+// Keep both pages alive: switching tabs only changes control visibility.
+// This preserves mixer state, camera streaming and device selections.
+type tabItem struct {
+	Mask, State, StateMask uint32
+	Text                   *uint16
+	TextMax, Image         int32
+	Param                  uintptr
+}
+type notifyHeader struct {
+	From, ID uintptr
+	Code     int32
+}
+
+func buildMainTabs() {
+	mainTabs = child("SysTabControl32", "", 0x10000, 12, 8, 1184, 28, 300)
+	for i, caption := range []string{"Audio Mixer", "Virtual Camera"} {
+		item := tabItem{Mask: 1, Text: utf(caption), Image: -1}
+		sm(mainTabs, 0x133e, uintptr(i), uintptr(unsafe.Pointer(&item)))
+		runtime.KeepAlive(item.Text)
+	}
+}
+func showMainPage(page int) {
+	if page < 0 || page >= len(pageControls) {
+		return
+	}
+	sm(mainTabs, 0x130c, uintptr(page), 0)
+	user.NewProc("SetFocus").Call(mainTabs)
+	for i, controls := range pageControls {
+		var cmd uintptr
+		if i == page {
+			cmd = 5
+		}
+		for _, h := range controls {
+			user.NewProc("ShowWindow").Call(h, cmd)
+		}
+	}
+	activePage = page
+	if page == 1 && !cameraPageOpened {
+		cameraPageOpened = true
+		refreshWebcams()
+		refreshWindows()
+	}
+}
+
 var font uintptr
 var instance uintptr
 var engine Engine
@@ -97,9 +148,19 @@ func check(h uintptr, b bool) {
 }
 func checked(h uintptr) bool { return sm(h, bmGet, 0, 0) == 1 }
 func child(class, caption string, style uint32, x, y, w, h, id int) uintptr {
-	r, _, _ := createWindow.Call(0, uintptr(unsafe.Pointer(utf(class))), uintptr(unsafe.Pointer(utf(caption))), uintptr(style|0x50000000), uintptr(x), uintptr(y), uintptr(w), uintptr(h), window, uintptr(id), instance, 0)
+	style |= 0x40000000 // WS_CHILD
+	if buildingPage < 0 || buildingPage == activePage {
+		style |= 0x10000000
+	}
+	if buildingPage >= 0 {
+		y += 36
+	}
+	r, _, _ := createWindow.Call(0, uintptr(unsafe.Pointer(utf(class))), uintptr(unsafe.Pointer(utf(caption))), uintptr(style), uintptr(x), uintptr(y), uintptr(w), uintptr(h), window, uintptr(id), instance, 0)
 	if font != 0 {
 		sm(r, 0x30, font, 1)
+	}
+	if buildingPage >= 0 && r != 0 {
+		pageControls[buildingPage] = append(pageControls[buildingPage], r)
 	}
 	return r
 }
@@ -432,12 +493,34 @@ func updateUI() {
 }
 func wnd(h uintptr, m uint32, w, l uintptr) uintptr {
 	switch m {
+	case 0x004e: // WM_NOTIFY: native tab selection changed
+		if l != 0 {
+			n := (*notifyHeader)(unsafe.Pointer(l))
+			if n.From == mainTabs && n.Code == -551 { // TCN_SELCHANGE
+				showMainPage(int(sm(mainTabs, 0x130b, 0, 0)))
+				return 0
+			}
+		}
 	case wmCommand:
 		if loading {
 			return 0
 		}
 		id := int(w & 0xffff)
 		notification := int(w >> 16 & 0xffff)
+		if id >= 240 && id <= 254 {
+			sceneCommand(id, notification)
+			return 0
+		}
+		if id >= 220 && id <= 234 {
+			filterCommand(id, notification)
+			return 0
+		}
+		if id >= 201 && id <= 213 {
+			if notification == 0 && id >= 203 && id != 205 && id != 206 && id != 211 {
+				cameraCommand(id)
+			}
+			return 0
+		}
 		switch id {
 		case 150:
 			if notification == 0 {
@@ -544,8 +627,16 @@ func wnd(h uintptr, m uint32, w, l uintptr) uintptr {
 		return 0
 	case wmTimer:
 		updateUI()
+		updateCameraUI()
 		return 0
 	case wmClose:
+		if camSetupRunning {
+			message("Camera setup is still running. Complete or cancel the Windows prompt first.")
+			return 0
+		}
+		if camCancel != nil {
+			camCancel()
+		}
 		readConfig()
 		saveConfig()
 		tester.cancel()
@@ -555,6 +646,12 @@ func wnd(h uintptr, m uint32, w, l uintptr) uintptr {
 		}
 		if tester.done != nil {
 			<-tester.done
+		}
+		if camDone != nil {
+			select {
+			case <-camDone:
+			case <-time.After(2 * time.Second):
+			}
 		}
 		user.NewProc("DestroyWindow").Call(h)
 		return 0
@@ -583,6 +680,14 @@ type msg struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "--install-camera" || os.Args[1] == "--uninstall-camera") {
+		runtime.LockOSThread()
+		if err := cameraInstallAction(os.Args[1] == "--uninstall-camera"); err != nil {
+			message(err.Error())
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	runtime.LockOSThread()
 	r, _, _ := coInit.Call(0, 2)
 	if failed(r) {
@@ -590,7 +695,7 @@ func main() {
 		return
 	}
 	defer coUninit.Call()
-	var ic = [2]uint32{8, 0x24}
+	var ic = [2]uint32{8, 0x2c}
 	common.NewProc("InitCommonControlsEx").Call(uintptr(unsafe.Pointer(&ic[0])))
 	instance, _, _ = kernel.NewProc("GetModuleHandleW").Call(0)
 	cursor, _, _ := user.NewProc("LoadCursorW").Call(0, 32512)
@@ -601,13 +706,23 @@ func main() {
 		message("Could not register window")
 		return
 	}
+	width, height := 1234, 841
 	loadConfig()
-	window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(utf("VirtualBlend"))), 0x00ca0000, 0x80000000, 0x80000000, 1234, 805, 0, 0, instance, 0)
+	window, _, _ = createWindow.Call(0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(utf("VirtualBlend"))), 0x00ca0000, 0x80000000, 0x80000000, uintptr(width), uintptr(height), 0, 0, instance, 0)
 	if window == 0 {
 		message("Could not create window")
 		return
 	}
+	font, _, _ = gdi.NewProc("GetStockObject").Call(17)
+	buildMainTabs()
+	buildingPage = 0
 	buildUI()
+	buildingPage = 1
+	cameraUI()
+	buildingPage = -1
+	if len(os.Args) > 1 && os.Args[1] == "--camera" {
+		showMainPage(1)
+	}
 	user.NewProc("ShowWindow").Call(window, 5)
 	user.NewProc("UpdateWindow").Call(window)
 	var m msg

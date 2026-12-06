@@ -1,12 +1,12 @@
 # VirtualBlend
 
-**An open-source Windows audio mixer for your microphone and application audio.**
+**An open-source Windows audio mixer and experimental virtual camera.**
 
 VirtualBlend combines your microphone, desktop audio and selected applications into a single virtual microphone using VB-CABLE. Share exactly the audio you want in voice chats, games or recording software without running OBS or changing the volume you hear in your headphones.
 
 ## Download
 
-Open this repository's **Releases** tab and download `VirtualBlend.exe` from the latest release. No installer, Go runtime or browser runtime is required to run the executable. VB-CABLE must be installed separately; RNNoise is optional.
+Open this repository's **Releases** tab and download `VirtualBlend.exe` from the latest release. No installer, Go runtime or browser runtime is required to run the executable. VB-CABLE must be installed separately; RNNoise is optional. Version 2.9.1 embeds the original precompiled Unity Capture filters, registered under the custom name VirtualBlend Camera. Install it once from the app; no separate UnityCapture download or build is required. Physical webcam input additionally requires FFmpeg.
 
 The executable is unsigned. You can verify its integrity against the release's `SHA256.txt` using PowerShell:
 
@@ -27,13 +27,21 @@ Compare the result with the published hash. A checksum verifies file integrity, 
 - Record five seconds from the actual virtual microphone and play back the test recording.
 - Automatically discover audio applications and remember preferences.
 - Native English Windows interface, no OBS or browser required.
+- Experimental virtual camera with animated test pattern, primary desktop capture window capture, optional FFmpeg webcam input, live preview and a configurable video filter stack.
+
+## Layered camera scenes
+
+- Use a physical webcam as a background and add up to six independent Window Capture overlays.
+- Move and resize layers in the live preview, adjust precise percentage geometry and opacity, and reorder or hide layers.
+- Each overlay has its own live filter stack, including alpha-aware color and chroma keying.
+- Scene settings are saved; reconnect window targets after restarting the app. See [CAMERA.md](CAMERA.md).
 
 ## Requirements
 
 - Windows x64. Windows 11 is recommended for application capture; process loopback requires Windows build 20348 or later. Older supported Windows 10 installations can use ordinary desktop capture.
 - [VB-CABLE](https://vb-audio.com/Cable/) installed separately.
 - Internet access for the optional one-time RNNoise installation.
-- Go 1.23.2 or a compatible newer Go version only if building from source.
+- Source builds require Go 1.23.2+ only; the pinned camera DLLs are bundled. No C++ compiler or Windows SDK is required.
 
 ## Getting started
 
@@ -62,40 +70,38 @@ While stopped, click **Install RNNoise** to download the pinned MSYS2 Windows pa
 
 While mixing, click **Record 5 seconds** and speak or play audio. The test captures the actual VB-CABLE recording endpoint. After recording completes, stop the mixer and click **Play recording** to listen on your physical playback device. Stopping prevents feedback. The recording is stored in memory only.
 
+### Virtual camera (experimental)
+
+Select the **Virtual Camera** tab in the main window. The audio mixer and camera can run simultaneously; switching tabs does not stop either stream. Click **Install / repair camera** and approve Windows administrator permission. Select **VirtualBlend Camera** in your receiving application. See [CAMERA.md](CAMERA.md) for installation, removal, limitations and a test procedure.
+
+See [CAMERA.md](CAMERA.md#advanced-camera-and-filters) for the new window capture and filter controls.
+
 ### Settings and privacy
 
 Settings are saved locally in `%APPDATA%\VirtualBlend\settings-v2.json`. Existing OutputMixer settings and RNNoise installations may be reused. Audio is processed locally, with no telemetry or persistent recordings implemented in VirtualBlend. The optional RNNoise installer contacts the MSYS2 download server.
 
 ## Build from source
 
-Download or clone this repository, then open a command prompt in its root directory. Install [Go](https://go.dev/dl/) if needed.
+Download or clone this repository on Windows. Install Go 1.23.2 or newer. From the repository directory, run:
 
 ```bat
 build.cmd
 ```
 
-The script runs the unit tests and produces `dist\VirtualBlend.exe` (Windows x64).
-
-Manual build in Command Prompt:
-
-```bat
-go test ./...
-set GOOS=windows
-set GOARCH=amd64
-set CGO_ENABLED=0
-go build -trimpath -ldflags="-s -w -H=windowsgui" -o VirtualBlend.exe .
-```
-
-No external Go modules, C compiler or Windows Driver Kit are required. The Windows audio implementation uses WASAPI and Win32 APIs. The source includes a vendored Go zstd decoder for the optional RNNoise installer.
+This validates and embeds the bundled x86/x64 Unity Capture DLLs and upstream license notices in the Go executable, runs tests, and produces `dist\VirtualBlend.exe`. GitHub Actions performs the same build automatically for a version tag. No native build, separate camera installer download or external network access is required for the camera component. The binary checksums are pinned in `camera_assets.go`. The original filter binaries are intentionally included in `camera_payload/`.
 
 ## Contributing
 
-Issues and pull requests are welcome. Include Windows version/build, capture mode, audio devices and clear reproduction steps when reporting audio issues. Run `go test ./...` before submitting changes. Do not commit generated binaries, private settings or third-party driver packages.
+Issues and pull requests are welcome. Include Windows version/build, capture mode, audio devices and clear reproduction steps when reporting audio issues. Run `go test ./...` before submitting changes. Do not commit generated binaries, private settings or third-party driver packages other than the pinned camera payload and its license notices.
 
 ## License and dependencies
 
-VirtualBlend's original code is provided under the [MIT License](LICENSE). The vendored Go zstd decoder and Go runtime retain their own BSD-style license and patent notices; see [third-party](third-party/) and [internal/zstd](internal/zstd/). VB-CABLE is a separately distributed third-party driver and is not included or relicensed here. [RNNoise](https://github.com/xiph/rnnoise) is an optional BSD-licensed dependency installed separately.
+VirtualBlend's original code is provided under the [MIT License](LICENSE). The vendored Go zstd decoder and Go runtime retain their own BSD-style license and patent notices; see [third-party](third-party/) and [internal/zstd](internal/zstd/). VirtualBlend Camera uses the original MIT-licensed Unity Capture filter with its supported custom name registration option; upstream license notices are preserved and embedded by the build. The filter retains the original COM identifiers and shared-memory protocol. A separate Unity Capture installation must be removed before installing VirtualBlend Camera. VB-CABLE is a separately distributed third-party driver and is not included or relicensed here. [RNNoise](https://github.com/xiph/rnnoise) is an optional BSD-licensed dependency installed separately.
 
 ## Current test status
 
-Version 2.5: the Windows x64 executable cross-compiles successfully and the unit tests pass. Live Windows GUI, device routing, per-process audio capture, RNNoise inference and the optional package installation have not yet been validated on a Windows machine. See [MANUAL.md](MANUAL.md) for known limitations and setup details.
+Version 2.9.1 (experimental camera): the Windows x64 executable cross-compiles successfully with both precompiled filter DLLs and license notices embedded. Go unit tests pass. The original filter DLLs are reused, not recompiled. Live Windows GUI, device routing, per-process audio capture, RNNoise inference, virtual camera registration and frame delivery, and optional package installation have not yet been validated on a Windows machine. See [MANUAL.md](MANUAL.md) for known limitations and setup details.
+
+### 2.9.1: low-latency camera update
+
+The physical webcam reader now runs independently of the compositor with a bounded latest-frame mailbox. Window overlays have separate capture/filter workers capped at 15 FPS to reduce contention. The status reports skipped webcam frames and local processing age. See [CAMERA.md](CAMERA.md) for limitations.
