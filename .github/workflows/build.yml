@@ -19,7 +19,7 @@ jobs:
         with:
           go-version: '1.23.2'
           cache: false
-      - name: Test and build Windows x64 executable
+      - name: Test and build executable with embedded precompiled camera filters
         shell: cmd
         run: build.cmd
       - name: Prepare release files
@@ -28,6 +28,7 @@ jobs:
           $hash = (Get-FileHash dist/VirtualBlend.exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  VirtualBlend.exe" | Set-Content -Encoding ascii dist/SHA256.txt
           @('VirtualBlend license', (Get-Content LICENSE -Raw), 'Go license', (Get-Content third-party/GO-LICENSE.txt -Raw), 'Go patent notice', (Get-Content third-party/GO-PATENTS.txt -Raw), 'Vendored zstd license', (Get-Content internal/zstd/LICENSE -Raw), 'Vendored zstd patent notice', (Get-Content internal/zstd/PATENTS -Raw)) | Set-Content -Encoding utf8 dist/THIRD-PARTY-NOTICES.txt
+          Copy-Item CAMERA.md,LICENSE dist/
       - uses: actions/upload-artifact@v4
         with:
           name: VirtualBlend-windows-x64
@@ -50,4 +51,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/VirtualBlend.exe dist/SHA256.txt dist/THIRD-PARTY-NOTICES.txt --verify-tag --title "VirtualBlend $TAG" --generate-notes
+          gh release create "$TAG" dist/VirtualBlend.exe dist/SHA256.txt dist/THIRD-PARTY-NOTICES.txt dist/CAMERA.md dist/CAMERA-THIRD-PARTY-NOTICES.txt dist/LICENSE --verify-tag --title "VirtualBlend $TAG" --generate-notes

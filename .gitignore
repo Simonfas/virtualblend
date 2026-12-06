@@ -1,0 +1,17 @@
+*.exe
+*.dll
+*.sys
+*.test
+/dist/
+/build/
+/settings-v2.json
+/rnnoise/
+/.idea/
+/.vscode/
+
+softcam.dll
+softcam_installer.exe
+ffmpeg.exe
+
+!camera_payload/VirtualBlendCamera32.dll
+!camera_payload/VirtualBlendCamera64.dll
