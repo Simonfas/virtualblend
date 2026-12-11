@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101218">
+<meta name="description" content="VirtualBlend is a free, open-source Windows audio mixer with an experimental virtual camera. Mix your mic, desktop and individual apps without OBS.">
+<meta property="og:title" content="VirtualBlend — Your sound. Your scene. Your rules.">
+<meta property="og:description" content="Take control of what people hear and see with an open-source Windows audio and video toolkit.">
+<meta property="og:type" content="website">
+<title>VirtualBlend — Audio &amp; video, on your terms.</title>
+<link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+<link rel="stylesheet" href="./styles.css">
+<script src="./script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header"><div class="wrap nav">
+<a class="brand" href="#top"><img src="./assets/logo.svg" alt="" width="34" height="34"><span>VirtualBlend<span class="brand-dot">.</span></span></a>
+<button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>
+<nav id="navigation" aria-label="Main navigation"><a href="#features">Features</a><a href="#camera">Camera</a><a href="#setup">Get started</a><a href="#faq">FAQ</a><a href="https://github.com/Simonfas/virtualblend" class="github">GitHub ↗</a></nav>
+<a class="button small primary" href="#download">Download <span aria-hidden="true">↓</span></a>
+</div></header>
+<main id="main">
+<section class="hero wrap" id="top">
+<div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> OPEN SOURCE · BUILT FOR WINDOWS</div>
+<h1>Your sound.<br>Your scene.<br><em>Your rules.</em></h1>
+<p class="lead">Stop sharing everything. Start sharing exactly what you want. Blend your microphone, desktop audio and individual apps into one virtual mic, and create your own camera scene — without running OBS.</p>
+<div class="actions"><a class="button primary" data-download href="https://github.com/Simonfas/virtualblend/releases/download/release1.2/VirtualBlend-v2.9.4.exe">↓ &nbsp; Download for Windows</a><a class="button secondary" href="https://github.com/Simonfas/virtualblend">View source ↗</a></div>
+<p class="micro"><span data-version>v2.9.4</span> · Windows x64 · Free &amp; open source</p>
+</div>
+<div class="hero-visual">
+<div class="visual-label"><span>01 / SIGNAL CONTROL</span><span>VIRTUALBLEND</span></div>
+<div class="studio"><div class="studio-top"><div class="studio-title"><img src="./assets/logo.svg" width="23" height="23" alt=""> VirtualBlend</div><div class="window-dots" aria-hidden="true">− &nbsp; □ &nbsp; ×</div></div>
+<div class="studio-tabs"><span class="active">Audio mixer</span><span>Virtual camera</span><span>Settings</span></div>
+<div class="studio-body"><div class="studio-heading"><div><small>INPUT SOURCES</small><h2>Make it your mix.</h2></div><span class="on"><i></i> Mixing</span></div>
+<div class="channels" aria-hidden="true">
+<div class="channel"><div class="channel-icon">MIC</div><strong>Microphone</strong><small>Physical input</small><div class="meter"><i style="--level:82%"></i></div><div class="fader"><i style="--position:72%"></i></div><b>125%</b></div>
+<div class="channel"><div class="channel-icon blue">APP</div><strong>Music</strong><small>Selected app</small><div class="meter"><i style="--level:62%"></i></div><div class="fader"><i style="--position:45%"></i></div><b>65%</b></div>
+<div class="channel"><div class="channel-icon purple">GAME</div><strong>Game audio</strong><small>Selected app</small><div class="meter"><i style="--level:48%"></i></div><div class="fader"><i style="--position:34%"></i></div><b>40%</b></div>
+<div class="channel muted"><div class="channel-icon">OFF</div><strong>Voice chat</strong><small>Excluded</small><div class="meter"></div><div class="fader"><i style="--position:8%"></i></div><b>Muted</b></div></div>
+<div class="output"><div class="output-symbol">↳</div><div><small>VIRTUAL MICROPHONE</small><strong>CABLE Output</strong></div><div class="output-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
+<div class="visual-label bottom-label"><span>ILLUSTRATIVE MIXER CONCEPT</span><span>INPUT → OUTPUT</span></div>
+</div></section>
+<div class="proof"><div class="wrap proof-grid"><div><strong>3</strong><span>Audio capture modes</span></div><div><strong>200%</strong><span>Per-app gain</span></div><div><strong>+20 dB</strong><span>Maximum mic boost</span></div><div><strong>MIT</strong><span>Open-source license</span></div></div></div>
+<section class="section wrap" id="features"><div class="section-head"><div class="eyebrow">01 / AUDIO</div><h2>Everything you need.<br>Nothing you don't.</h2><p>One native Windows app to manage your outgoing sound independently of your headphones.</p></div>
+<div class="feature-grid">
+<article class="feature"><span class="feature-icon">01 — ROUTING</span><h3>Choose what gets heard.</h3><p>Capture the full desktop, only selected applications, or discovered apps with individual controls. Keep unwanted audio out of your mix.</p><div class="mini-routing" aria-hidden="true"><span>Mic ✓</span><span>Game ✓</span><span class="off">Chat ×</span><b>→ Output</b></div></article>
+<article class="feature"><span class="feature-icon">02 — LEVELS</span><h3>Every app. Its own volume.</h3><p>Adjust application gain from 0–200%, mute or include sources, without changing your normal Windows playback volume.</p><div class="mini-bars" aria-hidden="true"><i style="--w:78%"></i><i style="--w:47%"></i><i style="--w:64%"></i></div></article>
+<article class="feature"><span class="feature-icon">03 — VOICE</span><h3>Bring your voice forward.</h3><p>Microphone gain up to 1000%, peak protection and optional RNNoise AI noise reduction help you take control of your voice.</p><div class="mini-wave" aria-hidden="true"><svg viewBox="0 0 220 36"><path d="M0 18H20L26 10 32 26 39 5 46 31 53 13 60 18H77L83 9 89 27 96 2 103 34 110 12 117 18H140L146 7 152 29 159 14 166 18H185L191 9 197 26 204 18H220" fill="none" stroke="currentColor" stroke-width="2"/></svg></div></article>
+<article class="feature"><span class="feature-icon">04 — MONITORING</span><h3>Hear what they hear.</h3><p>Record five seconds from the actual virtual microphone and play it back. Check your levels before you join a call or recording.</p><div class="mini-record"><span class="record-dot"></span> 00:05 <span>OUTPUT TEST</span></div></article>
+<article class="feature"><span class="feature-icon">05 — PRECISION</span><h3>Fine-tune every signal.</h3><p>Live meters, stereo balance, mono, mute and delay give you control over your audio. Your application preferences are remembered.</p><div class="mini-routing"><span>L</span><span>MONO</span><span>R</span></div></article>
+<article class="feature"><span class="feature-icon">06 — PRIVACY</span><h3>Local by design.</h3><p>Audio processing stays on your PC. No account, telemetry or persistent recordings are implemented in VirtualBlend. Optional dependencies may require downloads.</p><div class="mini-routing"><span>LOCAL PC</span><b>✓</b></div></article>
+</div></section>
+<section class="section camera-section" id="camera"><div class="wrap split">
+<div class="camera-visual" aria-hidden="true"><div class="visual-label"><span>02 / SCENE COMPOSITOR</span><span>CONCEPT</span></div><div class="scene"><div class="scene-bar"><span>VirtualBlend Camera</span><span>Preview</span></div><div class="scene-screen"><div class="scene-grid"></div><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="scene-title">Your scene,<br><em>reimagined.</em></div><div class="overlay"><span>WINDOW CAPTURE</span><div class="overlay-lines"><i></i><i></i><i></i></div></div><span class="scene-tag">COMPOSITE OUTPUT</span></div><div class="layer-list"><span>01 &nbsp; Window overlay <b>VISIBLE</b></span><span>02 &nbsp; Webcam background <b>VISIBLE</b></span></div></div><div class="visual-label bottom-label"><span>ILLUSTRATIVE CAMERA SCENE</span><span>LAYERS + FILTERS</span></div></div>
+<div><div class="eyebrow">02 / VIDEO <span class="experimental">EXPERIMENTAL</span></div><h2>More than<br>a webcam.</h2><p class="lead">Make your virtual camera a canvas. Combine a physical webcam, desktop or window capture with live filters and custom scenes.</p><ul class="checks"><li>Up to six window overlays on a webcam background</li><li>Move, resize, reorder and adjust layer opacity</li><li>Live filters, including color and chroma keying</li><li>Fill scaling, independent preview and camera output</li><li>Bundled Unity Capture filters; install from the app</li></ul><p class="micro">Physical webcam input requires FFmpeg. Camera compatibility and live Windows behavior are not yet fully validated.</p><a class="text-link" href="https://github.com/Simonfas/virtualblend/blob/main/CAMERA.md">Read the camera guide ↗</a></div>
+</div></section>
+<section class="section wrap" id="use-cases"><div class="section-head"><div class="eyebrow">03 / YOUR WORKFLOW</div><h2>One toolkit. Many ways to use it.</h2></div><div class="use-grid"><article><span>01</span><h3>Gaming &amp; voice chat</h3><p>Mix your voice and selected game or music audio into a virtual mic. Keep incoming call audio out of the mix to avoid echo.</p></article><article><span>02</span><h3>Streaming &amp; content</h3><p>Build a dedicated audio feed and experiment with layered camera scenes in compatible recording or streaming apps.</p></article><article><span>03</span><h3>Meetings &amp; presentations</h3><p>Choose the audio you want to share, test the output and use window overlays in compatible video applications.</p></article></div></section>
+<section class="section setup-section" id="setup"><div class="wrap"><div class="section-head"><div class="eyebrow">04 / GET STARTED</div><h2>From download to your first mix.</h2><p>Three steps to get your audio flowing.</p></div><div class="steps"><article><b>01</b><h3>Install VB-CABLE</h3><p>Install the separately distributed virtual audio driver from its official website. Restart Windows if required.</p><a class="text-link" href="https://vb-audio.com/Cable/">Get VB-CABLE ↗</a></article><article><b>02</b><h3>Launch VirtualBlend</h3><p>Open the Windows executable, select your mic and playback device, then choose CABLE Input as the mixer output.</p><a class="text-link" href="#download">Get VirtualBlend ↓</a></article><article><b>03</b><h3>Choose your sources</h3><p>Select a capture mode, start the mix and choose CABLE Output as the microphone in your receiving app.</p><a class="text-link" href="https://github.com/Simonfas/virtualblend/blob/main/MANUAL.md">Read the manual ↗</a></article></div></div></section>
+<section class="section wrap faq" id="faq"><div><div class="eyebrow">05 / GOOD TO KNOW</div><h2>Frequently<br>asked questions.</h2><p>Need a hand? The project documentation and GitHub community are here to help.</p><a class="text-link" href="https://github.com/Simonfas/virtualblend/issues">Get support on GitHub ↗</a></div><div class="questions">
+<details><summary>Is VirtualBlend free?</summary><p>Yes. VirtualBlend's original source code is published under the MIT license. Third-party components have their own licensing terms.</p></details>
+<details><summary>Do I need OBS or a browser runtime?</summary><p>No. VirtualBlend runs as a native Windows x64 executable. VB-CABLE is required for audio routing; optional RNNoise and physical webcam capture have separate dependencies.</p></details>
+<details><summary>Which Windows versions are supported?</summary><p>Windows 11 x64 is recommended. Individual application audio capture requires Windows build 20348 or later. Older supported Windows 10 systems can use full-desktop capture.</p></details>
+<details><summary>Can I use audio and camera at the same time?</summary><p>Yes, the app is designed to run both simultaneously. The virtual camera is experimental, and real-world compatibility depends on the receiving app. Live Windows behavior has not yet been fully validated by the project.</p></details>
+<details><summary>Does it change what I hear in my headphones?</summary><p>Individual app gain and mute affect the virtual output, not your normal playback volume. Keep your regular playback device separate from CABLE Input.</p></details>
+<details><summary>Why does Windows warn me about the executable?</summary><p>The executable is unsigned, so Windows may show a SmartScreen warning. Download only from the official GitHub releases and review the source or published checksums if available before running it.</p></details>
+<details><summary>Is my audio uploaded?</summary><p>VirtualBlend processes audio locally. The five-second test recording stays in memory. Optional dependency installation contacts external package servers.</p></details>
+</div></section>
+<section class="download-section wrap" id="download"><div class="download-panel"><div class="eyebrow">READY WHEN YOU ARE</div><h2>Take control of<br><em>your signal.</em></h2><p>Free to download. Open to explore. Built for Windows.</p><div class="actions"><a class="button primary" data-download href="https://github.com/Simonfas/virtualblend/releases/download/release1.2/VirtualBlend-v2.9.4.exe">↓ &nbsp; Download for Windows</a><a class="button secondary" href="https://github.com/Simonfas/virtualblend/releases">All releases ↗</a></div><p class="micro"><span data-version>v2.9.4</span> · Windows x64 · VB-CABLE required · Unsigned executable</p><p class="release-note" data-release-note aria-live="polite"></p></div></section>
+</main>
+<footer class="wrap footer"><div><a class="brand" href="#top"><img src="./assets/logo.svg" alt="" width="30" height="30">VirtualBlend<span class="brand-dot">.</span></a><p>Audio and video, on your terms.<br>Made by <a href="https://github.com/Simonfas">Simonfas</a>.</p></div><div class="footer-links"><a href="https://github.com/Simonfas/virtualblend">Source code</a><a href="https://github.com/Simonfas/virtualblend/blob/main/LICENSE">MIT License</a><a href="https://github.com/Simonfas/virtualblend/blob/main/MANUAL.md">Documentation</a><a href="https://github.com/Simonfas/virtualblend/issues">Report an issue</a></div><span class="micro">Independent open-source project.</span></footer>
+</body></html>
