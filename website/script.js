@@ -20,6 +20,9 @@ if(menu&&navigation){
     const version=asset.name.match(/v?\d+(?:\.\d+)+/i)?.[0]||release.tag_name;
     if(typeof version==='string')document.querySelectorAll('[data-version]').forEach(el=>el.textContent=/^\d/.test(version)?'v'+version:version);
     const note=document.querySelector('[data-release-note]');
-    if(note&&asset.size>0)note.textContent='Latest release • '+(asset.size/1048576).toFixed(1)+' MB';
+    if(note&&asset.size>0){const danish=document.documentElement.lang==='da';note.textContent=(danish?'Seneste udgivelse · ':'Latest release · ')+new Intl.NumberFormat(danish?'da-DK':'en-US',{minimumFractionDigits:1,maximumFractionDigits:1}).format(asset.size/1048576)+' MB';}
   }catch{/* The verified static download remains usable if GitHub is unavailable. */}
 })();
+
+// Preserve the current section when switching language.
+document.querySelectorAll('.language-switch a').forEach(link=>{link.addEventListener('click',()=>{const hash=window.location.hash;if(hash&&document.getElementById(hash.slice(1)))link.hash=hash;});});
